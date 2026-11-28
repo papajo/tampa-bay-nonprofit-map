@@ -9,11 +9,20 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <style>
   html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
-  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #f4f4f5; border-bottom: 1px solid #ddd; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  #bar { flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #f4f4f5; border-bottom: 1px solid #ddd; }
   #bar h1 { font-size: 16px; margin: 0 12px 0 0; }
   #bar select, #bar input, #bar button { font: inherit; padding: 4px 8px; }
   #count { margin-left: auto; color: #555; }
-  #map { position: absolute; top: 49px; bottom: 0; left: 0; right: 0; }
+  #map { flex: 1; min-height: 0; position: relative; }
+  #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 1000; background: #fff; padding: 8px 12px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  @media (max-width: 700px) {
+    #bar { gap: 6px; padding: 6px 8px; }
+    #bar h1 { width: 100%; font-size: 15px; }
+    #bar select, #bar input[type=search] { flex: 1 1 45%; min-width: 0; font-size: 16px; }
+    #bar button { font-size: 15px; }
+    #count { margin-left: 0; width: 100%; font-size: 12px; }
+  }
   .pop b { display: block; margin-bottom: 4px; }
   .pop .note { margin-top: 4px; color: #92400e; }
   #msg { padding: 24px; color: #a00; }
@@ -28,7 +37,7 @@
   #cform .row { display:flex; gap:8px; justify-content:flex-end; }
   #cform .hp { position:absolute; left:-9999px; }
   #cstatus { margin-top:6px; color:#555; }
-  #srcnote { position:absolute; bottom:2px; left:8px; z-index:1000; background:rgba(255,255,255,.85); font-size:11px; padding:1px 6px; border-radius:3px; }
+  #srcnote { position:fixed; bottom:2px; left:8px; z-index:1000; background:rgba(255,255,255,.85); font-size:11px; padding:1px 6px; border-radius:3px; }
 </style>
 </head>
 <body>
@@ -47,7 +56,7 @@
   <button id="contactbtn">Contact</button>
   <span id="count"></span>
 </div>
-<div id="map"></div>
+<div id="map"><div id="loading">Loading 1,950 nonprofits…</div></div>
 <div id="srcnote">Public IRS data; addresses as filed.</div>
 <div id="cbox" role="dialog" aria-modal="true" aria-labelledby="ctitle">
   <div id="cform">
@@ -104,6 +113,7 @@
     cluster.clearLayers();
     cluster.addLayers(current.map(d => d._m));
     $('count').textContent = `${current.length.toLocaleString()} of ${DATA.length.toLocaleString()} shown`;
+    const ld = $('loading'); if (ld) ld.remove();
   }
   ['type', 'band', 'hidemd'].forEach(id => $(id).addEventListener('change', apply));
   $('q').addEventListener('input', apply);
@@ -120,6 +130,8 @@
   });
 
   apply();
+  setTimeout(() => map.invalidateSize(), 200);
+  window.addEventListener('resize', () => map.invalidateSize());
 })();
 </script>
 <script>
