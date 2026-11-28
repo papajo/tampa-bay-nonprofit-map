@@ -17,6 +17,18 @@
   .pop b { display: block; margin-bottom: 4px; }
   .pop .note { margin-top: 4px; color: #92400e; }
   #msg { padding: 24px; color: #a00; }
+  #contactbtn { background:#1f6feb; color:#fff; border:0; border-radius:4px; cursor:pointer; }
+  #cbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:2000; align-items:center; justify-content:center; }
+  #cbox.open { display:flex; }
+  #cform { background:#fff; padding:18px; border-radius:8px; width:min(92vw,380px); box-sizing:border-box; }
+  #cform h2 { margin:0 0 6px; font-size:17px; }
+  #cform p { margin:0 0 10px; color:#555; }
+  #cform input, #cform textarea { width:100%; box-sizing:border-box; font:inherit; padding:6px 8px; margin:0 0 8px; }
+  #cform textarea { height:90px; }
+  #cform .row { display:flex; gap:8px; justify-content:flex-end; }
+  #cform .hp { position:absolute; left:-9999px; }
+  #cstatus { margin-top:6px; color:#555; }
+  #srcnote { position:absolute; bottom:2px; left:8px; z-index:1000; background:rgba(255,255,255,.85); font-size:11px; padding:1px 6px; border-radius:3px; }
 </style>
 </head>
 <body>
@@ -32,9 +44,24 @@
   <input id="q" type="search" placeholder="Search name…">
   <label><input id="hidemd" type="checkbox"> Hide mail drops</label>
   <button id="dl">Download CSV</button>
+  <button id="contactbtn">Contact</button>
   <span id="count"></span>
 </div>
 <div id="map"></div>
+<div id="srcnote">Public IRS data; addresses as filed.</div>
+<div id="cbox" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <div id="cform">
+    <h2 id="ctitle">Questions or ideas?</h2>
+    <p>Send PJ a note about this map or AI help for your nonprofit.</p>
+    <input id="cname" placeholder="Your name" autocomplete="name">
+    <input id="cemail" type="email" placeholder="Your email" autocomplete="email" required>
+    <input id="corg" placeholder="Organization (optional)">
+    <textarea id="cmsg" placeholder="Message" required></textarea>
+    <input id="cgot" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="row"><button id="ccancel" type="button">Cancel</button><button id="csend" type="button">Send</button></div>
+    <div id="cstatus"></div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
@@ -93,6 +120,31 @@
   });
 
   apply();
+})();
+</script>
+<script>
+(function () {
+  const FORM_ID = 'xdegvzqk';
+  const $ = id => document.getElementById(id);
+  const box = $('cbox'), st = $('cstatus');
+  $('contactbtn').onclick = () => { box.classList.add('open'); st.textContent = ''; $('cemail').focus(); };
+  $('ccancel').onclick = () => box.classList.remove('open');
+  box.onclick = e => { if (e.target === box) box.classList.remove('open'); };
+  $('csend').onclick = async () => {
+    const email = $('cemail').value.trim(), msg = $('cmsg').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !msg) { st.textContent = 'Please add your email and a message.'; return; }
+    $('csend').disabled = true; st.textContent = 'Sending…';
+    try {
+      const r = await fetch('https://formspree.io/f/' + FORM_ID, {
+        method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: $('cname').value.trim(), email, organization: $('corg').value.trim(),
+          message: msg, _subject: 'Tampa Bay Nonprofit Map: new message', _gotcha: $('cgot').value })
+      });
+      if (r.ok) { st.textContent = 'Thanks! PJ will reply by email.'; ['cname','cemail','corg','cmsg'].forEach(i => $(i).value = ''); }
+      else st.textContent = 'Sorry, that did not send. Please try again later.';
+    } catch (e) { st.textContent = 'Sorry, that did not send. Please try again later.'; }
+    $('csend').disabled = false;
+  };
 })();
 </script>
 </body>
