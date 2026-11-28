@@ -1,0 +1,20 @@
+City list (normalized: upper case, no periods/apostrophes):
+  Hillsborough (20): APOLLO BEACH, BALM, BRANDON, DOVER, GIBSONTON, LITHIA, LUTZ, MANGO, ODESSA, PLANT CITY, RIVERVIEW, RUSKIN, SEFFNER, SUN CITY, SUN CITY CENTER, TAMPA, TEMPLE TERRACE, THONOTOSASSA, VALRICO, WIMAUMA
+  Pinellas (31): BELLEAIR, BELLEAIR BEACH, BELLEAIR BLUFFS, CLEARWATER, CLEARWATER BEACH, CRYSTAL BEACH, DUNEDIN, GULFPORT, INDIAN ROCKS BEACH, INDIAN SHORES, KENNETH CITY, LARGO, MADEIRA BEACH, NORTH REDINGTON BEACH, OLDSMAR, OZONA, PALM HARBOR, PINELLAS PARK, REDINGTON BEACH, REDINGTON SHORES, SAFETY HARBOR, SAINT PETE BEACH, SAINT PETERSBURG, SEMINOLE, SOUTH PASADENA, ST PETE, ST PETE BEACH, ST PETERSBURG, TARPON SPRINGS, TIERRA VERDE, TREASURE ISLAND
+  Pasco (16): CRYSTAL SPRINGS, DADE CITY, HOLIDAY, HUDSON, LACOOCHEE, LAND O LAKES, NEW PORT RICHEY, PORT RICHEY, SAINT LEO, SAN ANTONIO, SHADY HILLS, ST LEO, TRILBY, TRINITY, WESLEY CHAPEL, ZEPHYRHILLS
+Using cached IRS file: /home/pa-joshi/Projects/tampa-bay-nonprofit-map/data_raw/eo_fl.csv
+Geocoding: all 2069 addresses already cached (geocode_cache.csv)
+
+===== SUMMARY =====
+Total rows read (FL):              115512
+After city filter (3 counties):    14435
+After revenue filter (50k-2M):     2481
+Skipped - PO Box address:          412
+Skipped - blank street:            0
+Skipped - geocoder No_Match:       96
+Skipped - geocoder Tie:            23
+Rows mapped:                       1950
+By county: {'Pinellas': 773, 'Hillsborough': 1025, 'Pasco': 152}
+Address notes (kept, not dropped): {'Shared office address': 302, 'Mail drop (private mailbox)': 22, 'Mail drop (post-office-box ZIP)': 3}
+Wrote nonprofits.json, nonprofits.js
+Wrote tampa_bay_nonprofits_all.csv and tampa_bay_nonprofits_all.xlsx (no category filter): 1950 rows

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tampa Bay Nonprofit Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #f4f4f5; border-bottom: 1px solid #ddd; }
+  #bar h1 { font-size: 16px; margin: 0 12px 0 0; }
+  #bar select, #bar input, #bar button { font: inherit; padding: 4px 8px; }
+  #count { margin-left: auto; color: #555; }
+  #map { position: absolute; top: 49px; bottom: 0; left: 0; right: 0; }
+  .pop b { display: block; margin-bottom: 4px; }
+  .pop .note { margin-top: 4px; color: #92400e; }
+  #msg { padding: 24px; color: #a00; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>Tampa Bay Nonprofit Map</h1>
+  <select id="type"><option value="">All types of work</option></select>
+  <select id="band">
+    <option value="">All revenue</option>
+    <option>Under $250k</option>
+    <option>$250k–$1M</option>
+    <option>$1M–$2M</option>
+  </select>
+  <input id="q" type="search" placeholder="Search name…">
+  <label><input id="hidemd" type="checkbox"> Hide mail drops</label>
+  <button id="dl">Download CSV</button>
+  <span id="count"></span>
+</div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="nonprofits.js"></script>
+<script>
+(function () {
+  const DATA = window.NONPROFITS;
+  if (!Array.isArray(DATA)) {
+    document.getElementById('map').innerHTML = '<div id="msg">nonprofits.js not found. Run <code>python build.py</code> first.</div>';
+    return;
+  }
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = n => '$' + n.toLocaleString('en-US');
+
+  const map = L.map('map').setView([27.95, -82.55], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  const cluster = L.markerClusterGroup({ chunkedLoading: true });
+  map.addLayer(cluster);
+
+  [...new Set(DATA.map(d => d.type))].sort().forEach(t => {
+    const o = document.createElement('option'); o.textContent = t; $('type').appendChild(o);
+  });
+
+  DATA.forEach(d => {
+    d._m = L.marker([d.lat, d.lon]).bindPopup(
+      `<div class="pop"><b>${esc(d.name)}</b>${esc(d.street)}<br>${esc(d.city)}, FL ${esc(d.zip)}<br>` +
+      `<i>${esc(d.type)}</i><br>Yearly revenue: ${money(d.revenue)}` +
+      (d.address_note ? `<div class="note">⚠ ${esc(d.address_note)}</div>` : '') + `</div>`);
+  });
+
+  let current = [];
+  function apply() {
+    const t = $('type').value, b = $('band').value, q = $('q').value.trim().toLowerCase();
+    const hide = $('hidemd').checked;
+    current = DATA.filter(d => (!t || d.type === t) && (!b || d.band === b) &&
+      (!q || d.name.toLowerCase().includes(q)) && !(hide && (d.address_note || '').includes('Mail drop')));
+    cluster.clearLayers();
+    cluster.addLayers(current.map(d => d._m));
+    $('count').textContent = `${current.length.toLocaleString()} of ${DATA.length.toLocaleString()} shown`;
+  }
+  ['type', 'band', 'hidemd'].forEach(id => $(id).addEventListener('change', apply));
+  $('q').addEventListener('input', apply);
+
+  $('dl').addEventListener('click', () => {
+    const cols = ['ein', 'name', 'street', 'city', 'county', 'zip', 'type', 'ntee_cd', 'revenue', 'address_note', 'lat', 'lon'];
+    const cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const csv = [cols.join(',')].concat(current.map(d => cols.map(c => cell(d[c])).join(','))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'tampa_bay_nonprofits.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  apply();
+})();
+</script>
+</body>
+</html>
